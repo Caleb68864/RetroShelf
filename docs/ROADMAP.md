@@ -60,7 +60,7 @@ rather than compromised.
 ## Open
 
 ### Hardening review (2026-12-14)
-- [ ] **Secure flag on the remaining cookies.** `app/main.py` sets `secure=_cookie_secure`
+- [x] **Secure flag on the remaining cookies** (done 2026-12-14 on `agent/1214-hardening`; tests `tests/test_cookie_secure.py`, 3 of 4 fail on the old code). `app/main.py` sets `secure=_cookie_secure`
   only on the session cookie. The bridge access-key cookie (`rs_key`, the middleware near
   line 695), the display-preference cookies (`remember()` near line 2585) and the per-device
   cookie (`rs_device`, near line 3253) never get it, so behind an HTTPS `BRIDGE_PUBLIC_URL` the
