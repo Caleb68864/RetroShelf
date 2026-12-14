@@ -633,6 +633,11 @@ def create_app(config: Config | None = None) -> FastAPI:
     cfg = config or load_config()
     app = FastAPI(title="RetroShelf", lifespan=lifespan)
     app.state.config = cfg
+    # The access-key middleware is defined in this create_app closure. Keep its
+    # Secure-cookie setting aligned with the route-level cookie setting below.
+    _cookie_secure = bool(
+        cfg.bridge_public_url and cfg.bridge_public_url.lower().startswith("https://")
+    )
     # The reader's image edge is read deep inside (threaded) shelving; it is
     # process-wide, like the cache it governs.
     reader_module.READER_IMAGE_MAX_EDGE = cfg.reader_image_max_edge
@@ -693,7 +698,8 @@ def create_app(config: Config | None = None) -> FastAPI:
         if from_query:
             # Remember it so the rest of the visit needs no ?key= at all.
             response.set_cookie(_KEY_COOKIE, cfg.bridge_access_key, max_age=31536000,
-                                httponly=True, samesite="lax", path="/")
+                                httponly=True, samesite="lax", path="/",
+                                secure=_cookie_secure)
         return response
 
     # -- middleware: static caching + HTML-only gzip (SS-04 polish) -----------
@@ -778,7 +784,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         return _error_response(request, "Something went wrong",
                                "An unexpected error occurred. Check the server logs.", 500)
 
-    _register_routes(app, cfg)
+    _register_routes(app, cfg, _cookie_secure)
     return app
 
 
@@ -899,7 +905,7 @@ def _substitute_placeholders(
     return _PLACEHOLDER_RE.sub(repl, html)
 
 
-def _register_routes(app: FastAPI, cfg: Config) -> None:
+def _register_routes(app: FastAPI, cfg: Config, cookie_secure: bool = False) -> None:
     """Register all URL routes on *app* using *cfg* for configuration.
 
     Defines and registers:
@@ -915,6 +921,8 @@ def _register_routes(app: FastAPI, cfg: Config) -> None:
     :type app: FastAPI
     :param cfg: Active application configuration used inside route closures.
     :type cfg: Config
+    :param cookie_secure: Whether cookies should carry the Secure attribute.
+    :type cookie_secure: bool
     """
 
     def kc(request: Request) -> KavitaClient:
@@ -2583,7 +2591,8 @@ def _register_routes(app: FastAPI, cfg: Config) -> None:
             nothing and harden the same cookie in a modern browser.
             """
             resp.set_cookie(name, value, max_age=31536000,
-                            httponly=True, samesite="lax", path="/")
+                            httponly=True, samesite="lax", path="/",
+                            secure=cookie_secure)
 
         if big == "toggle":
             remember("rs_big", "0" if request.cookies.get("rs_big") == "1" else "1")
@@ -3251,7 +3260,8 @@ def _register_routes(app: FastAPI, cfg: Config) -> None:
         })
         if new_device:
             page.set_cookie(_DEVICE_COOKIE, new_device, max_age=31536000 * 5,
-                            httponly=True, samesite="lax", path="/")
+                            httponly=True, samesite="lax", path="/",
+                            secure=cookie_secure)
         return page
 
 
