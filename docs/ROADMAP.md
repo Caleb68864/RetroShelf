@@ -134,19 +134,22 @@ for good. The fix that suits a LAN tool is admin-driven management on `/account`
   `test_over_long_current_password_is_capped_like_login` in
   `tests/test_password_change_throttle.py`.
 
-### Resume note (2026-12-14, written mid-session)
+### Resume note (2026-12-14, updated after Codex was paused)
 - Done: PR #12 (Secure flag on rs_key, preference and rs_device cookies), merged, CI green.
-- Open: P1-P15 below, nothing implemented yet. Specs for them: `project/specs/02-reader-and-errors.md`
+- **Owed: a real Luna audit verdict for PR #12.** The first audit said "blocked" (auditor sandbox
+  has no pytest); the second read the code as matching the spec but its venv pytest hung inside the
+  sandbox, so it still said "blocked". The runner's own test run passed (719). I added a
+  "time-box pytest, judge by reading" rule to the queue preamble. Re-run the audit when Codex is back.
+- Open: P1-P15 below, nothing implemented. Owner paused Codex on 2026-12-14, so **resume needs
+  Codex**. The queue was killed in its first minute: specs 02 and 04 had just started, 03 not
+  started; no product file was changed (nothing to WIP-commit), no audit run.
+- Ready-to-run specs are committed in `docs/queued-specs-1214/`: `02-reader-and-errors.md`
   (P1-P5), `03-css-and-templates.md` (P6-P10, P13-P15, depends on 02), `04-run-scripts-and-readme.md`
-  (P11-P12). State: written, NOT started. The re-audit of the PR #12 cookie spec (01) was still
-  running when this was written; check `project/specs/state/01.audit-clean` or `01.audit-unclean`.
-- Where: worktree `/home/caleb/Projects/RetroShelf-wt-1214`, branch `agent/1214-polish`. The
-  `project/` spec directory is untracked there (not in git); if the worktree is lost, rewrite the
-  specs from the P-items. Audit fix: `project/specs/_PREAMBLE.md` and `runner.json` give Luna the venv
-  pytest command (`/home/caleb/Projects/RetroShelf/.venv/bin/python -m pytest`), because the
-  auditor's sandbox has no pytest on the system python.
-- Resume: `cd /home/caleb/Projects/RetroShelf-wt-1214 && python3 /home/caleb/Projects/codex-luna/run_specs.py --repo . --jobs 2`,
-  then `--audit 5`, full suite with the venv python, PR, merge when CI is green.
+  (P11-P12), plus `_PREAMBLE.md` and `runner.json` (venv pytest command).
+- Resume: new worktree from main, `mkdir -p project/specs/{state,reports} && cp docs/queued-specs-1214/* project/specs/`
+  (also `touch project/specs/state/01.done` and add a spec 01 if you want the PR #12 audit), then
+  `python3 /home/caleb/Projects/codex-luna/run_specs.py --repo . --jobs 2`, `--audit 5`, full suite with
+  `/home/caleb/Projects/RetroShelf/.venv/bin/python -m pytest -q` (717 baseline, 719 on main), PR, merge on green CI.
 
 ### Polish review (2026-12-14, second pass)
 Found by read-only review; each confirmed in code. Items 3, 5 and 6 had a wording or theme

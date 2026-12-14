@@ -1,0 +1,1 @@
+{"test_command":["/home/caleb/Projects/RetroShelf/.venv/bin/python","-m","pytest","-q","--tb=short","-p","no:cacheprovider"],"test_env":{"PYTHONDONTWRITEBYTECODE":"1"},"integration_paths":"app/ tests/"}
