@@ -59,6 +59,19 @@ rather than compromised.
 
 ## Open
 
+### Hardening review (2026-12-14)
+- [ ] **Secure flag on the remaining cookies.** `app/main.py` sets `secure=_cookie_secure`
+  only on the session cookie. The bridge access-key cookie (`rs_key`, the middleware near
+  line 695), the display-preference cookies (`remember()` near line 2585) and the per-device
+  cookie (`rs_device`, near line 3253) never get it, so behind an HTTPS `BRIDGE_PUBLIC_URL` the
+  access key travels in cleartext on any later plain-HTTP request. Fix: pass
+  `secure=_cookie_secure` to all three (it stays False on the default plain-HTTP LAN setup, so
+  old iPads are unaffected). Test: with `BRIDGE_PUBLIC_URL=https://...` each cookie carries
+  `Secure`; without it none does.
+- Review notes: full suite 717 passed at baseline; the "traceback on every request" report from
+  the 2026-11 triage no longer reproduces (uvicorn prints normal access-log lines); zip,
+  image, redirect (`_safe_path`) and access-key handling were re-read and found sound.
+
 ### Accounts: admin account management (gap found 2026-11-09)
 The admin can *create* accounts but cannot see, reset, or remove them. Email
 reset is excluded by design, so a user who forgets their password is locked out
