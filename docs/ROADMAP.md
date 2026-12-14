@@ -134,6 +134,64 @@ for good. The fix that suits a LAN tool is admin-driven management on `/account`
   `test_over_long_current_password_is_capped_like_login` in
   `tests/test_password_change_throttle.py`.
 
+### Resume note (2026-12-14, updated after Codex was paused)
+- Done: PR #12 (Secure flag on rs_key, preference and rs_device cookies), merged, CI green.
+- **Owed: a real Luna audit verdict for PR #12.** The first audit said "blocked" (auditor sandbox
+  has no pytest); the second read the code as matching the spec but its venv pytest hung inside the
+  sandbox, so it still said "blocked". The runner's own test run passed (719). I added a
+  "time-box pytest, judge by reading" rule to the queue preamble. Re-run the audit when Codex is back.
+- Open: P1-P15 below, nothing implemented. Owner paused Codex on 2026-12-14, so **resume needs
+  Codex**. The queue was killed in its first minute: specs 02 and 04 had just started, 03 not
+  started; no product file was changed (nothing to WIP-commit), no audit run.
+- Ready-to-run specs are committed in `docs/queued-specs-1214/`: `02-reader-and-errors.md`
+  (P1-P5), `03-css-and-templates.md` (P6-P10, P13-P15, depends on 02), `04-run-scripts-and-readme.md`
+  (P11-P12), plus `_PREAMBLE.md` and `runner.json` (venv pytest command).
+- Resume: new worktree from main, `mkdir -p project/specs/{state,reports} && cp docs/queued-specs-1214/* project/specs/`
+  (also `touch project/specs/state/01.done` and add a spec 01 if you want the PR #12 audit), then
+  `python3 /home/caleb/Projects/codex-luna/run_specs.py --repo . --jobs 2`, `--audit 5`, full suite with
+  `/home/caleb/Projects/RetroShelf/.venv/bin/python -m pytest -q` (717 baseline, 719 on main), PR, merge on green CI.
+
+### Polish review (2026-12-14, second pass)
+Found by read-only review; each confirmed in code. Items 3, 5 and 6 had a wording or theme
+choice: **Decided by agent (owner may revisit)** as stated.
+- [ ] **P1. "Part size" change 404s mid-book.** `app/templates/read.html:27-30` returns to the same
+  part number; `app/main.py:~3166` answers "That part does not exist" when the new split has
+  fewer parts. Fix: redirect (303) to the last part when `part > len(parts)`.
+- [ ] **P2. A finished book never reads 100%.** `app/main.py:~3228` saves progress from the first
+  block of the part; `app/reader.py:~3415` only reports 100% at the very last block. Fix: save
+  100 when the page has no `next_url`.
+- [ ] **P3. End of book is a dead end.** `read.html:17-20` shows nothing on the last part. Fix: a
+  "The End" line plus a Contents link. Decided by agent: wording "The End".
+- [ ] **P4. Unknown URLs and bad params return raw JSON** (`/nope`, `/read/x/abc/1`, `POST /`).
+  Fix: handlers for `StarletteHTTPException` and `RequestValidationError` using `_error_response`.
+- [ ] **P5. Error pages strand the reader.** Only "Return to Main Menu"; the reader error
+  suggests iBooks even for CBZ. Fix: optional `back_url` on `_error_response`/`error.html`,
+  `/book/{bid}` from reader routes; reword so iBooks is only suggested for EPUB.
+- [ ] **P6. Footer always says "Lib:online"** (`base.html:47`). Decided by agent: drop the
+  `Lib:` token rather than invent a status check.
+- [ ] **P7. Links in the sepia reading page are unreadable in Green/White themes** (specificity:
+  `app.css:366,393` beat `.readpage a`). Fix: `.readpage a` colour wins in every theme.
+- [ ] **P8. Reader preference rows are tiny tap targets with no active marker.** `app.css:~511`;
+  `.readfont/.readalign/.readmarg` have no CSS; toc entries are bare links. Fix: shared rule
+  (`display:inline-block; padding:11px 8px`) and an `on` class for the current choice.
+- [ ] **P9. Preference toggles drop the query string** (`next={{ request.url.path }}`): search
+  and sort lose their state. Fix: pass path plus query (`_safe_path` accepts it).
+- [ ] **P10. Long titles and unbroken strings overflow.** No `word-wrap` in `app.css`. Fix:
+  `.wrap {word-wrap:break-word}` and `.readpage pre {white-space:pre-wrap; word-wrap:break-word}`.
+- [ ] **P11. `run.sh`/`run.bat` leave STATE_DIR/CACHE_DIR at `/config`,`/cache`** (unwritable
+  bare-metal; state silently lost). Fix: default to `./data/config`, `./data/cache`.
+- [ ] **P12. README config table is missing nine variables**: `STATE_DIR`, `CACHE_DIR`,
+  `COVER_MAX_EDGE`, `COVER_JPEG_QUALITY`, `READER_IMAGE_MAX_EDGE`, `PER_DEVICE_POSITIONS`,
+  `EPUB_CSS`, `UPSTREAM_USER_AGENT`, `BRIDGE_PUBLIC_URL`.
+- [ ] **P13. Stylesheet cached 7 days with no version in the URL** (`main.py:~717`,
+  `base.html:10`). Fix: `app.css?v={{ version }}`.
+- [ ] **P14. Most pages have no `<h1>`** (`div.sectionhead` is the title). Fix: make it
+  `h1.sectionhead` (CSS already styles both the same).
+- [ ] **P15. Rename-profile field in `/account` has no label** (`account.html:27`). Fix:
+  `aria-label`.
+- Checked and clean: no flex/grid/var/calc/sticky/vh/rem/:not/transforms in CSS; viewport meta and
+  `lang` present; no "here" link text.
+
 ### Small fixes (found 2026-11-21)
 - [x] **Blank shelf rename reports an error** (done 2026-11-21 on
   `fix/shelf-rename-and-bad-ids`). `/shelves/rename/{id}` with a blank name
