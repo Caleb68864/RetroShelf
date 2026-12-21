@@ -314,7 +314,7 @@ def test_pdf_reads_with_pagination(tmp_path):
         # "whole" collapses the single chapter into one part -> part 2 is 404.
         client.cookies.set("rs_split", "whole")
         assert client.get(f"/read/{bid}/0/1").status_code == 200
-        assert client.get(f"/read/{bid}/0/2").status_code == 404
+        assert client.get(f"/read/{bid}/0/2", follow_redirects=False).status_code == 303  # P1: redirects to the last part
 
 
 def test_search_finds_text_in_pdf(tmp_path):

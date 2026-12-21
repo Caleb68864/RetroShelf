@@ -18,6 +18,10 @@
     {% if prev_url %}<a class="button small" href="{{ prev_url }}">&laquo; Prev</a>{% endif %}
     {% if next_url %}<a class="button small" href="{{ next_url }}">Next &raquo;</a>{% endif %}
   </p>
+  {% if not next_url %}
+  <p class="readpos">The End</p>
+  <p><a class="button small" href="/read/{{ bid }}/toc">Contents</a></p>
+  {% endif %}
   {% if is_comic %}
   <p class="readpos">Page {{ chapter + 1 }} of {{ page_count }}</p>
   {% else %}

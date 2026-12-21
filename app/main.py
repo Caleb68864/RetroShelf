@@ -27,6 +27,8 @@ from typing import Any
 from urllib.parse import parse_qs, quote, urlsplit
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.responses import (
     HTMLResponse,
     PlainTextResponse,
@@ -759,8 +761,47 @@ def create_app(config: Config | None = None) -> FastAPI:
         status, heading = _status_for(exc)
         # The exception message is already masked by the raiser; mask again defensively.
         msg = cfg.mask(str(exc)) if cfg.debug else _friendly_message(exc)
+        back_url = None
+        reader_bid = _reader_route_bid(request.url.path)
+        if reader_bid is not None:
+            # A reader failure: keep the reader on the book page, and only
+            # suggest iBooks when the book really is an EPUB. [P5]
+            back_url = f"/book/{reader_bid}"
+            if isinstance(exc, ReaderError) and not cfg.debug:
+                if _record_format(request, reader_bid) in ("epub", "pdf"):
+                    msg = _friendly_message(exc)
+                else:
+                    msg = "This book can't be opened in the reader."
         log.warning("%s on %s: %s", type(exc).__name__, request.url.path, cfg.mask(str(exc)))
-        return _error_response(request, heading, msg, status)
+        return _error_response(request, heading, msg, status, back_url=back_url)
+
+    _HTTP_HEADINGS = {
+        400: "Bad request", 403: "Forbidden", 404: "Not found",
+        405: "Not allowed", 413: "Too large", 422: "Bad request", 429: "Slow down",
+    }
+
+    @app.exception_handler(StarletteHTTPException)
+    async def handle_http_error(request: Request, exc: StarletteHTTPException) -> Response:
+        """Render framework HTTP errors (unknown URL, wrong method) as the
+        normal HTML error page instead of raw JSON. [P4]"""
+        status = exc.status_code
+        if status in (204, 304) or status < 400:
+            return Response(status_code=status, headers=getattr(exc, "headers", None))
+        heading = _HTTP_HEADINGS.get(status, "Something went wrong")
+        message = {
+            404: "That page is not available.",
+            405: "That action is not allowed here.",
+        }.get(status, "The request could not be completed.")
+        resp = _error_response(request, heading, message, status)
+        for k, v in (getattr(exc, "headers", None) or {}).items():
+            resp.headers[k] = v  # e.g. Allow on 405
+        return resp
+
+    @app.exception_handler(RequestValidationError)
+    async def handle_validation_error(request: Request, exc: RequestValidationError) -> Response:
+        """Bad path/query/form parameters: an HTML page, not a JSON dump. [P4]"""
+        return _error_response(request, "Bad request",
+                               "Part of that request was not valid.", 422)
 
     @app.exception_handler(Exception)
     async def handle_unexpected(request: Request, exc: Exception) -> Response:
@@ -833,7 +874,26 @@ def _friendly_message(exc: Exception) -> str:
     return _ERROR_DEFAULT[2]
 
 
-def _error_response(request: Request, heading: str, message: str, status: int) -> Response:
+_READER_PATH = re.compile(r"^/read/([A-Za-z0-9_.-]+)(?:/|$)")
+
+
+def _reader_route_bid(path: str) -> str | None:
+    """The book id of a ``/read/{bid}...`` path, or ``None`` for other paths."""
+    m = _READER_PATH.match(path)
+    return m.group(1) if m else None
+
+
+def _record_format(request: Request, bid: str) -> str:
+    """Format token of the book record behind *bid* ("" when undecodable)."""
+    try:
+        rec = json.loads(request.app.state.ids.decode(bid))
+        return format_of(rec.get("m", "")) if isinstance(rec, dict) else ""
+    except Exception:  # noqa: BLE001 - an error page must never raise
+        return ""
+
+
+def _error_response(request: Request, heading: str, message: str, status: int,
+                    back_url: str | None = None) -> Response:
     """Render ``error.html`` as an :class:`~fastapi.responses.HTMLResponse`.
 
     :param request: The current HTTP request (required by the template engine).
@@ -844,11 +904,14 @@ def _error_response(request: Request, heading: str, message: str, status: int) -
     :type message: str
     :param status: HTTP status code for the response.
     :type status: int
+    :param back_url: Optional same-site path for a second "Back to the book" link.
+    :type back_url: str or None
     :returns: A rendered HTML response with *status* as the status code.
     :rtype: Response
     """
     return templates.TemplateResponse(
-        request, "error.html", {"heading": heading, "message": message}, status_code=status
+        request, "error.html",
+        {"heading": heading, "message": message, "back_url": back_url}, status_code=status
     )
 
 
@@ -2871,7 +2934,8 @@ def _register_routes(app: FastAPI, cfg: Config, cookie_secure: bool = False) -> 
         if shelver is None:
             return _error_response(
                 request, "Not found",
-                "Only EPUB, HTML, PDF, and CBZ comics can be read in the browser.", 404
+                "Only EPUB, HTML, PDF, and CBZ comics can be read in the browser.", 404,
+                back_url=f"/book/{bid}",
             )
         key = book_key(rec.get("u", ""))
         manifest = load_manifest(cfg.cache_dir, key)
@@ -3161,13 +3225,17 @@ def _register_routes(app: FastAPI, cfg: Config, cookie_secure: bool = False) -> 
             return opened
         rec, key, manifest = opened
         if chapter < 0 or chapter >= len(manifest.chapters):
-            return _error_response(request, "Not found", "That chapter does not exist.", 404)
+            return _error_response(request, "Not found", "That chapter does not exist.", 404, back_url=f"/book/{bid}")
         first_chapter = first_readable_chapter(manifest.chapters)
         target = _split_target(request)
         blocks = load_chapter(cfg.cache_dir, key, chapter)
         parts = parts_for([len(b) for b in blocks], target)
+        if part > len(parts) >= 1:
+            # The part size changed under a reader deep in the chapter: land
+            # on the last part that still exists rather than a 404. [P1]
+            return RedirectResponse(f"/read/{bid}/{chapter}/{len(parts)}", status_code=303)
         if part < 1 or part > len(parts):
-            return _error_response(request, "Not found", "That part does not exist.", 404)
+            return _error_response(request, "Not found", "That part does not exist.", 404, back_url=f"/book/{bid}")
         start, end = parts[part - 1]
 
         # Resolve same-chapter footnote/anchor links to the part that holds
@@ -3225,7 +3293,10 @@ def _register_routes(app: FastAPI, cfg: Config, cookie_secure: bool = False) -> 
         device, new_device = _device_id(request), None
         if cfg.per_device_positions and device is None:
             device = new_device = secrets.token_hex(16)
-        store(request).set_position(rec, chapter, start, percent_of(manifest, chapter, start),
+        # No next page means the book is finished: report 100%, not the
+        # percentage of the part's first block. [P2]
+        percent = 100 if next_url is None else percent_of(manifest, chapter, start)
+        store(request).set_position(rec, chapter, start, percent,
                                     profile_id=pid, device=device)
 
         marks = store(request).bookmarks(key, profile_id=pid)

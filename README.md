@@ -188,6 +188,15 @@ on GHCR. Edit the env values in `docker-compose.yml` first (or fork and commit).
 | `EXTRA_UPSTREAM_ORIGINS` | – | — | Comma-separated extra origins to trust (for download hosts on an unrelated domain) |
 | `ALLOWED_IPS` | – | off | Direct-LAN IP/CIDR allowlist (not proxy-aware) |
 | `ACCOUNTS_ENABLED` | – | off | Multi-account login + profiles; first visit creates an admin at `/setup`, `/login` becomes the gate (supersedes `BRIDGE_ACCESS_KEY`), reading state is per-profile |
+| `STATE_DIR` | – | `/config` | Where reading state/accounts are stored. `run.sh` / `run.bat` default it to `./data/config` |
+| `CACHE_DIR` | – | `/cache` | Where covers and shelved books are cached. `run.sh` / `run.bat` default it to `./data/cache` |
+| `COVER_MAX_EDGE` | – | `320` | Longest edge (px) of cover thumbnails |
+| `COVER_JPEG_QUALITY` | – | `80` | JPEG quality of cover thumbnails |
+| `READER_IMAGE_MAX_EDGE` | – | `1024` | Longest edge (px) of in-browser reader images, 256-4096 |
+| `PER_DEVICE_POSITIONS` | – | off | `1` keeps a reading position per browser (`rs_device` cookie) as well as per profile |
+| `EPUB_CSS` | – | off | `1` keeps a safe subset of each EPUB's own CSS (alignment, italics, indents) |
+| `UPSTREAM_USER_AGENT` | – | browser-like | Override the `User-Agent` sent to upstream servers |
+| `BRIDGE_PUBLIC_URL` | – | — | Public-facing base URL of this app, used for absolute self-referential links |
 | `LOG_LEVEL` | – | `info` | `debug` for verbose (masked) logs |
 | `TZ` | – | `America/Chicago` | Container timezone (tzdata). RetroShelf stores epoch timestamps and stamps UTC, so it changes nothing RetroShelf prints |
 | `HOST_PORT` | – | `8099` | Docker only: host port the container's 8099 is published on |
