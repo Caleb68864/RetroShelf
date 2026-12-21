@@ -97,4 +97,5 @@ def test_nonlinear_final_chapter_is_not_the_end(tmp_path):
         client.get(f"/read/{bid}", follow_redirects=False)
         text = client.get(f"/read/{bid}/2/1").text
         assert "The End" not in text
+        assert f"/read/{bid}/toc" in text  # still a way out
         assert client.get(f"/read/{bid}/1/1").text.count("The End") == 1
