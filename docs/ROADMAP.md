@@ -152,7 +152,7 @@ for good. The fix that suits a LAN tool is admin-driven management on `/account`
   `/home/caleb/Projects/RetroShelf/.venv/bin/python -m pytest -q` (717 baseline, 719 on main), PR, merge on green CI.
 
 ### Polish review (2026-12-14, second pass)
-2026-12-21 blitz: P1-P5, P11, P12 done (branch blitz/2026-12-21). Decided by agent (owner may revisit):
+2026-12-21 blitz: P1-P15 all done (branch blitz/2026-12-21). Decided by agent (owner may revisit):
 the reader error page suggests iBooks for EPUB and PDF (both open there), not for CBZ/HTML/text.
 Found by read-only review; each confirmed in code. Items 3, 5 and 6 had a wording or theme
 choice: **Decided by agent (owner may revisit)** as stated.
@@ -169,27 +169,27 @@ choice: **Decided by agent (owner may revisit)** as stated.
 - [x] **P5. Error pages strand the reader.** Only "Return to Main Menu"; the reader error
   suggests iBooks even for CBZ. Fix: optional `back_url` on `_error_response`/`error.html`,
   `/book/{bid}` from reader routes; reword so iBooks is only suggested for EPUB.
-- [ ] **P6. Footer always says "Lib:online"** (`base.html:47`). Decided by agent: drop the
+- [x] **P6. Footer always says "Lib:online"** (`base.html:47`). Decided by agent: drop the
   `Lib:` token rather than invent a status check.
-- [ ] **P7. Links in the sepia reading page are unreadable in Green/White themes** (specificity:
+- [x] **P7. Links in the sepia reading page are unreadable in Green/White themes** (specificity:
   `app.css:366,393` beat `.readpage a`). Fix: `.readpage a` colour wins in every theme.
-- [ ] **P8. Reader preference rows are tiny tap targets with no active marker.** `app.css:~511`;
+- [x] **P8. Reader preference rows are tiny tap targets with no active marker.** `app.css:~511`;
   `.readfont/.readalign/.readmarg` have no CSS; toc entries are bare links. Fix: shared rule
   (`display:inline-block; padding:11px 8px`) and an `on` class for the current choice.
-- [ ] **P9. Preference toggles drop the query string** (`next={{ request.url.path }}`): search
+- [x] **P9. Preference toggles drop the query string** (`next={{ request.url.path }}`): search
   and sort lose their state. Fix: pass path plus query (`_safe_path` accepts it).
-- [ ] **P10. Long titles and unbroken strings overflow.** No `word-wrap` in `app.css`. Fix:
+- [x] **P10. Long titles and unbroken strings overflow.** No `word-wrap` in `app.css`. Fix:
   `.wrap {word-wrap:break-word}` and `.readpage pre {white-space:pre-wrap; word-wrap:break-word}`.
 - [x] **P11. `run.sh`/`run.bat` leave STATE_DIR/CACHE_DIR at `/config`,`/cache`** (unwritable
   bare-metal; state silently lost). Fix: default to `./data/config`, `./data/cache`.
 - [x] **P12. README config table is missing nine variables**: `STATE_DIR`, `CACHE_DIR`,
   `COVER_MAX_EDGE`, `COVER_JPEG_QUALITY`, `READER_IMAGE_MAX_EDGE`, `PER_DEVICE_POSITIONS`,
   `EPUB_CSS`, `UPSTREAM_USER_AGENT`, `BRIDGE_PUBLIC_URL`.
-- [ ] **P13. Stylesheet cached 7 days with no version in the URL** (`main.py:~717`,
+- [x] **P13. Stylesheet cached 7 days with no version in the URL** (`main.py:~717`,
   `base.html:10`). Fix: `app.css?v={{ version }}`.
-- [ ] **P14. Most pages have no `<h1>`** (`div.sectionhead` is the title). Fix: make it
+- [x] **P14. Most pages have no `<h1>`** (`div.sectionhead` is the title). Fix: make it
   `h1.sectionhead` (CSS already styles both the same).
-- [ ] **P15. Rename-profile field in `/account` has no label** (`account.html:27`). Fix:
+- [x] **P15. Rename-profile field in `/account` has no label** (`account.html:27`). Fix:
   `aria-label`.
 - Checked and clean: no flex/grid/var/calc/sticky/vh/rem/:not/transforms in CSS; viewport meta and
   `lang` present; no "here" link text.
@@ -495,3 +495,8 @@ setting where that fits, without touching existing data.
   read as 1024). A book with images shelved at another edge is re-shelved
   on its next open; chapter numbering, positions and bookmarks are
   unaffected. Tests: `tests/test_reader_image_edge.py`.
+
+### Blitz 2026-12-21 notes
+- PR #12 (Secure cookie) reviewed by hand: all five set_cookie calls pass `secure=`; tests cover rs_key, prefs, rs_device and the session cookie. No defect found. `delete_cookie` for logout carries no Secure flag (harmless).
+- P9 `next=` now drops the `key=` query parameter so the access key is never copied into a redirect.
+- Open: book-supplied `<h1>` inside chapter text can make a reader page carry two h1 (sanitizer allows h1).

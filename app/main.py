@@ -3295,7 +3295,8 @@ def _register_routes(app: FastAPI, cfg: Config, cookie_secure: bool = False) -> 
             device = new_device = secrets.token_hex(16)
         # No next page means the book is finished: report 100%, not the
         # percentage of the part's first block. [P2]
-        percent = 100 if next_url is None else percent_of(manifest, chapter, start)
+        is_end = next_url is None and in_main_flow(manifest.chapters[chapter])
+        percent = 100 if is_end else percent_of(manifest, chapter, start)
         store(request).set_position(rec, chapter, start, percent,
                                     profile_id=pid, device=device)
 
@@ -3324,7 +3325,7 @@ def _register_routes(app: FastAPI, cfg: Config, cookie_secure: bool = False) -> 
             "prev_url": prev_url, "next_url": next_url,
             "bookmark_url": bookmark_url, "already_bookmarked": already_bookmarked,
             "bookmark_count": len(marks),
-            "is_comic": is_comic,
+            "is_comic": is_comic, "is_end": is_end,
             "page_count": len(manifest.chapters),
             # Shelving notes, on the book's first page only.
             "notices": manifest.notices if (chapter, part) == (first_chapter, 1) else [],

@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 {% block title %}{{ book_title }} - Contents - RetroShelf{% endblock %}
 {% block content %}
-<div class="sectionhead">&gt;&gt; {{ book_title }} &mdash; Contents</div>
+<h1 class="sectionhead">&gt;&gt; {{ book_title }} &mdash; Contents</h1>
 {% for n in notices %}<p class="notice">{{ n }}</p>{% endfor %}
 
 <ul class="list toc">
 {% for c in chapters %}
   <li class="item toc-d{{ c.depth }}{% if c.current %} current{% endif %}">
-    <a href="/read/{{ bid }}/{{ c.index }}/1">{{ c.title }}</a>
+    <a class="navlink" href="/read/{{ bid }}/{{ c.index }}/1">{{ c.title }}</a>
     {% if c.current %}<span class="marker">&#9654; you are here</span>{% endif %}
   </li>
 {% endfor %}

@@ -87,3 +87,14 @@ def test_cbz_reader_error_does_not_suggest_ibooks(tmp_path):
         assert r.status_code >= 400
         assert "iBooks" not in r.text
         assert f'href="/book/{bid}"' in r.text
+
+
+def test_nonlinear_final_chapter_is_not_the_end(tmp_path):
+    from tests.test_reader_nonlinear import _nonlinear_epub
+    handler, _ = make_handler(_nonlinear_epub(2))
+    with make_client(handler, str(tmp_path / "cache")) as client:
+        bid = _bid(client)
+        client.get(f"/read/{bid}", follow_redirects=False)
+        text = client.get(f"/read/{bid}/2/1").text
+        assert "The End" not in text
+        assert client.get(f"/read/{bid}/1/1").text.count("The End") == 1
