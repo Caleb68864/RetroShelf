@@ -821,7 +821,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         # Fail LOUD in the logs (full type + masked detail + traceback) but never
         # leak internals to the user. [H9]
         log.exception("Unexpected %s on %s: %s", type(exc).__name__,
-                      request.url.path, cfg.mask(str(exc)))
+                      _log_path(request.url.path), cfg.mask(str(exc)))
         return _error_response(request, "Something went wrong",
                                "An unexpected error occurred. Check the server logs.", 500)
 
