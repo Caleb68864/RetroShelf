@@ -28,6 +28,7 @@ body {
 
 /* The "screen": a DOS dialog box framed in amber with a soft phosphor glow. */
 .wrap {
+  word-wrap: break-word;
   max-width: 820px;
   margin: 0 auto;
   padding: 18px 20px 16px;
@@ -427,6 +428,10 @@ body.color-white .brand:active { color: #ffffff; }
 .readbar { border-bottom: 1px dashed #6e5410; padding-bottom: 10px; margin-bottom: 14px; }
 .readtitle { color: #ffb000; font-weight: bold; }
 .chaptertitle { color: #ffe24a; font-size: 20px; margin: 0 0 14px; }
+h1.chaptertitle, body.color-green h1.chaptertitle, body.color-white h1.chaptertitle {
+  color: #ffe24a; font-size: 20px; text-transform: none; letter-spacing: 0;
+  margin: 0 0 14px; padding-bottom: 0; border-bottom: 0; text-shadow: none;
+}
 .admintable { border-collapse: collapse; margin: 0 0 12px; }
 .admintable th, .admintable td { border: 1px solid #555; padding: 4px 8px; text-align: left; vertical-align: top; }
 .avatar { vertical-align: middle; margin-right: 6px; border: 0; }
@@ -451,6 +456,10 @@ body.color-white .brand:active { color: #ffffff; }
 .readpage h1, .readpage h2, .readpage h3,
 .readpage h4, .readpage h5, .readpage h6 { color: #241d14; }
 .readpage a { color: #6b4a1f; text-decoration: underline; }
+/* Reading-page links stay sepia in every colour theme (P7); the phosphor
+   reader rule further down is later and still wins for that theme. */
+body.color-green .readpage a, body.color-white .readpage a { color: #6b4a1f; }
+.readpage pre { white-space: pre-wrap; word-wrap: break-word; }
 .readpage blockquote {
   margin: 0 0 1em;
   padding-left: 14px;
@@ -481,7 +490,7 @@ body.color-white .brand:active { color: #ffffff; }
 }
 
 body.big .readpage { font-size: 24px; }
-body.big .chaptertitle { font-size: 26px; }
+body.big .chaptertitle, body.big h1.chaptertitle { font-size: 26px; }
 
 /* Reading-comfort: per-reader text size (default = the 19px base above) and
    line spacing (default = 1.6). Cookie-driven body classes, no JS. Placed
@@ -508,8 +517,12 @@ body.read-marg-wide .readpage { max-width: 52em; }
 .readfoot { margin-top: 18px; }
 .readnav { margin: 0 0 10px; }
 .readpos { color: #8c8c8c; margin: 0 0 10px; }
-.readsplit, .readtheme, .readsize, .readlead { margin: 0 0 8px; font-size: 15px; }
-.readsplit a, .readtheme a, .readsize a, .readlead a { margin-right: 4px; }
+.readsplit, .readtheme, .readsize, .readlead,
+.readfont, .readalign, .readmarg { margin: 0 0 8px; font-size: 15px; }
+.readsplit a, .readtheme a, .readsize a, .readlead a,
+.readfont a, .readalign a, .readmarg a { display: inline-block; padding: 11px 8px; margin-right: 4px; }
+.readsplit a.on, .readtheme a.on, .readsize a.on, .readlead a.on,
+.readfont a.on, .readalign a.on, .readmarg a.on { font-weight: bold; text-decoration: underline; }
 .readmark { margin: 10px 0 6px; }
 .readmark a { margin-right: 10px; }
 .readfind { margin: 6px 0 8px; }

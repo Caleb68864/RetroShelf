@@ -2,7 +2,7 @@
 {% from "_macros.html" import book_item with context %}
 {% block title %}{{ shelf_name }} - RetroShelf{% endblock %}
 {% block content %}
-<div class="sectionhead">&gt;&gt; {{ shelf_name }}</div>
+<h1 class="sectionhead">&gt;&gt; {{ shelf_name }}</h1>
 
 {% if not items %}
   <p class="muted">[ this shelf is empty ]</p>

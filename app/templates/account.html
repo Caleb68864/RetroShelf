@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Account - RetroShelf{% endblock %}
 {% block content %}
-<div class="sectionhead">&gt;&gt; Account: {{ username }}{% if is_admin %} (admin){% endif %}</div>
+<h1 class="sectionhead">&gt;&gt; Account: {{ username }}{% if is_admin %} (admin){% endif %}</h1>
 {% if message %}<p class="done">{{ message }}</p>{% endif %}
 {% if error %}<p class="error">{{ error }}</p>{% endif %}
 
@@ -24,7 +24,7 @@
       <input type="hidden" name="_csrf" value="{{ csrf }}">
       <input type="hidden" name="action" value="rename_profile">
       <input type="hidden" name="profile_id" value="{{ p.id }}">
-      <input type="text" name="name" maxlength="40" value="{{ p.name }}">
+      <input type="text" name="name" maxlength="40" value="{{ p.name }}" aria-label="New name for {{ p.name }}">
       <button class="button small" type="submit">Rename</button>
     </form>
     <form class="authform" method="post" action="/account">

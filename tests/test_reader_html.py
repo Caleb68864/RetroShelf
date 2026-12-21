@@ -302,7 +302,7 @@ def test_split_size_changes_part_count(tmp_path):
         # "whole" collapses chapter 0 into a single part, so part 2 is 404.
         client.cookies.set("rs_split", "whole")
         assert client.get(f"/read/{bid}/0/1").status_code == 200
-        assert client.get(f"/read/{bid}/0/2").status_code == 404
+        assert client.get(f"/read/{bid}/0/2", follow_redirects=False).status_code == 303  # P1: redirects to the last part
 
         # "small" (6000 chars) splits the long chapter, so part 2 exists.
         client.cookies.set("rs_split", "small")

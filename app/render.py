@@ -16,7 +16,9 @@ Module-level constants
 """
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
+from urllib.parse import parse_qsl, urlencode
 
 from fastapi.templating import Jinja2Templates
 
@@ -89,5 +91,28 @@ def account_chrome(request: object) -> dict:
     }
 
 
+def _css_version() -> str:
+    """Short content hash of ``app.css`` for the stylesheet URL (cache busting)."""
+    try:
+        return hashlib.sha1((STATIC_DIR / "app.css").read_bytes()).hexdigest()[:10]
+    except OSError:
+        return "0" * 10
+
+
+def page_next(request: object) -> str:
+    """Current path plus query, for the ``next=`` of preference links.
+
+    The access key (``key=``) is dropped so it never gets copied into a later
+    redirect target; everything else (search text, sort order) is kept.
+    """
+    url = getattr(request, "url", None)
+    path = getattr(url, "path", "/") or "/"
+    query = [(k, v) for k, v in parse_qsl(getattr(url, "query", "") or "",
+                                          keep_blank_values=True) if k != "key"]
+    return f"{path}?{urlencode(query)}" if query else path
+
+
+templates.env.globals["css_version"] = _css_version()
+templates.env.globals["page_next"] = page_next
 templates.env.globals["site_token"] = site_token
 templates.env.globals["account_chrome"] = account_chrome
