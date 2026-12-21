@@ -63,6 +63,12 @@ fi
 export KAVITA_OPDS_URL
 export APP_PORT="${APP_PORT:-8099}"
 
+# Bare metal: keep state and cache under ./data unless already set (Docker sets
+# its own /config and /cache).
+export STATE_DIR="${STATE_DIR:-./data/config}"
+export CACHE_DIR="${CACHE_DIR:-./data/cache}"
+mkdir -p "${STATE_DIR}" "${CACHE_DIR}"
+
 # Create the virtualenv on first run.
 PY="python3"
 command -v "$PY" >/dev/null 2>&1 || PY="python"

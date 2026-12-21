@@ -7,5 +7,5 @@
 |    press a key to continue   |
 +------------------------------+</pre>
 <p class="error">{{ message }}</p>
-<p><a class="button" href="/">Return to Main Menu</a></p>
+<p><a class="button" href="/">Return to Main Menu</a>{% if back_url %} <a class="button" href="{{ back_url }}">Back to the book</a>{% endif %}</p>
 {% endblock %}

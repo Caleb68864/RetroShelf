@@ -189,8 +189,8 @@ def test_split_small_vs_whole_yield_different_part_counts(tmp_path):
         client.cookies.set("rs_split", "whole")
         whole_text = client.get(f"/read/{bid}/0/1").text
         assert "part 1 of 1" in whole_text
-        r = client.get(f"/read/{bid}/0/2")
-        assert r.status_code == 404  # only one part exists under "whole"
+        r = client.get(f"/read/{bid}/0/2", follow_redirects=False)
+        assert r.status_code == 303  # P1: only one part exists under "whole"
 
         client.cookies.set("rs_split", "small")
         small_text = client.get(f"/read/{bid}/0/1").text
@@ -254,7 +254,7 @@ def test_out_of_range_chapter_and_part_are_404(tmp_path):
         bid = _bid(client)
         client.get(f"/read/{bid}", follow_redirects=False)  # shelves
         assert client.get(f"/read/{bid}/99/1").status_code == 404
-        assert client.get(f"/read/{bid}/0/99").status_code == 404
+        assert client.get(f"/read/{bid}/0/99", follow_redirects=False).status_code == 303  # P1: redirects to the last part
 
 
 # -- images ----------------------------------------------------------------

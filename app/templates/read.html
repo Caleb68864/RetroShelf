@@ -5,7 +5,7 @@
   <a class="readtitle" href="/read/{{ bid }}/toc">{{ book_title }}</a>
 </div>
 
-<h2 class="chaptertitle">{{ chapter_title }}</h2>
+<h1 class="chaptertitle">{{ chapter_title }}</h1>
 {% for n in notices %}<p class="notice">{{ n }}</p>{% endfor %}
 
 {# Trusted seam: content_html is sanitize_chapter's own output (SS-01), with
@@ -18,52 +18,54 @@
     {% if prev_url %}<a class="button small" href="{{ prev_url }}">&laquo; Prev</a>{% endif %}
     {% if next_url %}<a class="button small" href="{{ next_url }}">Next &raquo;</a>{% endif %}
   </p>
+  {% if is_end %}<p class="readpos">The End</p>{% endif %}
+  {% if not next_url %}<p><a class="button small" href="/read/{{ bid }}/toc">Contents</a></p>{% endif %}
   {% if is_comic %}
   <p class="readpos">Page {{ chapter + 1 }} of {{ page_count }}</p>
   {% else %}
   <p class="readpos">Ch {{ chapter + 1 }} &middot; part {{ part }} of {{ parts_count }}</p>
   <p class="readsplit">
     Part size:
-    <a href="/prefs?split=small&amp;next={{ request.url.path|urlencode }}&amp;t={{ site_token(request) }}">[ Small ]</a>
-    <a href="/prefs?split=medium&amp;next={{ request.url.path|urlencode }}&amp;t={{ site_token(request) }}">[ Medium ]</a>
-    <a href="/prefs?split=large&amp;next={{ request.url.path|urlencode }}&amp;t={{ site_token(request) }}">[ Large ]</a>
-    <a href="/prefs?split=whole&amp;next={{ request.url.path|urlencode }}&amp;t={{ site_token(request) }}">[ Whole chapter ]</a>
+    <a{% if request.cookies.get('rs_split', 'medium') == 'small' %} class="on"{% endif %} href="/prefs?split=small&amp;next={{ page_next(request)|urlencode }}&amp;t={{ site_token(request) }}">[ Small ]</a>
+    <a{% if request.cookies.get('rs_split', 'medium') not in ['small', 'large', 'whole'] %} class="on"{% endif %} href="/prefs?split=medium&amp;next={{ page_next(request)|urlencode }}&amp;t={{ site_token(request) }}">[ Medium ]</a>
+    <a{% if request.cookies.get('rs_split', 'medium') == 'large' %} class="on"{% endif %} href="/prefs?split=large&amp;next={{ page_next(request)|urlencode }}&amp;t={{ site_token(request) }}">[ Large ]</a>
+    <a{% if request.cookies.get('rs_split', 'medium') == 'whole' %} class="on"{% endif %} href="/prefs?split=whole&amp;next={{ page_next(request)|urlencode }}&amp;t={{ site_token(request) }}">[ Whole chapter ]</a>
   </p>
   {% endif %}
   <p class="readtheme">
     Theme:
-    <a href="/prefs?reader=book&amp;next={{ request.url.path|urlencode }}&amp;t={{ site_token(request) }}">[ Book ]</a>
-    <a href="/prefs?reader=phosphor&amp;next={{ request.url.path|urlencode }}&amp;t={{ site_token(request) }}">[ Phosphor ]</a>
+    <a{% if request.cookies.get('rs_reader_theme', 'book') not in ['phosphor'] %} class="on"{% endif %} href="/prefs?reader=book&amp;next={{ page_next(request)|urlencode }}&amp;t={{ site_token(request) }}">[ Book ]</a>
+    <a{% if request.cookies.get('rs_reader_theme', 'book') == 'phosphor' %} class="on"{% endif %} href="/prefs?reader=phosphor&amp;next={{ page_next(request)|urlencode }}&amp;t={{ site_token(request) }}">[ Phosphor ]</a>
   </p>
   <p class="readsize">
     Text size:
-    <a href="/prefs?size=s&amp;next={{ request.url.path|urlencode }}&amp;t={{ site_token(request) }}">[ Small ]</a>
-    <a href="/prefs?size=m&amp;next={{ request.url.path|urlencode }}&amp;t={{ site_token(request) }}">[ Medium ]</a>
-    <a href="/prefs?size=l&amp;next={{ request.url.path|urlencode }}&amp;t={{ site_token(request) }}">[ Large ]</a>
-    <a href="/prefs?size=xl&amp;next={{ request.url.path|urlencode }}&amp;t={{ site_token(request) }}">[ Huge ]</a>
+    <a{% if request.cookies.get('rs_reader_size', 'm') == 's' %} class="on"{% endif %} href="/prefs?size=s&amp;next={{ page_next(request)|urlencode }}&amp;t={{ site_token(request) }}">[ Small ]</a>
+    <a{% if request.cookies.get('rs_reader_size', 'm') not in ['s', 'l', 'xl'] %} class="on"{% endif %} href="/prefs?size=m&amp;next={{ page_next(request)|urlencode }}&amp;t={{ site_token(request) }}">[ Medium ]</a>
+    <a{% if request.cookies.get('rs_reader_size', 'm') == 'l' %} class="on"{% endif %} href="/prefs?size=l&amp;next={{ page_next(request)|urlencode }}&amp;t={{ site_token(request) }}">[ Large ]</a>
+    <a{% if request.cookies.get('rs_reader_size', 'm') == 'xl' %} class="on"{% endif %} href="/prefs?size=xl&amp;next={{ page_next(request)|urlencode }}&amp;t={{ site_token(request) }}">[ Huge ]</a>
   </p>
   <p class="readlead">
     Spacing:
-    <a href="/prefs?leading=tight&amp;next={{ request.url.path|urlencode }}&amp;t={{ site_token(request) }}">[ Tight ]</a>
-    <a href="/prefs?leading=normal&amp;next={{ request.url.path|urlencode }}&amp;t={{ site_token(request) }}">[ Normal ]</a>
-    <a href="/prefs?leading=roomy&amp;next={{ request.url.path|urlencode }}&amp;t={{ site_token(request) }}">[ Roomy ]</a>
+    <a{% if request.cookies.get('rs_reader_leading', 'normal') == 'tight' %} class="on"{% endif %} href="/prefs?leading=tight&amp;next={{ page_next(request)|urlencode }}&amp;t={{ site_token(request) }}">[ Tight ]</a>
+    <a{% if request.cookies.get('rs_reader_leading', 'normal') not in ['tight', 'roomy'] %} class="on"{% endif %} href="/prefs?leading=normal&amp;next={{ page_next(request)|urlencode }}&amp;t={{ site_token(request) }}">[ Normal ]</a>
+    <a{% if request.cookies.get('rs_reader_leading', 'normal') == 'roomy' %} class="on"{% endif %} href="/prefs?leading=roomy&amp;next={{ page_next(request)|urlencode }}&amp;t={{ site_token(request) }}">[ Roomy ]</a>
   </p>
   <p class="readfont">
     Font:
-    <a href="/prefs?font=serif&amp;next={{ request.url.path|urlencode }}&amp;t={{ site_token(request) }}">[ Serif ]</a>
-    <a href="/prefs?font=sans&amp;next={{ request.url.path|urlencode }}&amp;t={{ site_token(request) }}">[ Sans ]</a>
-    <a href="/prefs?font=mono&amp;next={{ request.url.path|urlencode }}&amp;t={{ site_token(request) }}">[ Mono ]</a>
+    <a{% if request.cookies.get('rs_reader_font', 'serif') not in ['sans', 'mono'] %} class="on"{% endif %} href="/prefs?font=serif&amp;next={{ page_next(request)|urlencode }}&amp;t={{ site_token(request) }}">[ Serif ]</a>
+    <a{% if request.cookies.get('rs_reader_font', 'serif') == 'sans' %} class="on"{% endif %} href="/prefs?font=sans&amp;next={{ page_next(request)|urlencode }}&amp;t={{ site_token(request) }}">[ Sans ]</a>
+    <a{% if request.cookies.get('rs_reader_font', 'serif') == 'mono' %} class="on"{% endif %} href="/prefs?font=mono&amp;next={{ page_next(request)|urlencode }}&amp;t={{ site_token(request) }}">[ Mono ]</a>
   </p>
   <p class="readalign">
     Align:
-    <a href="/prefs?align=left&amp;next={{ request.url.path|urlencode }}&amp;t={{ site_token(request) }}">[ Left ]</a>
-    <a href="/prefs?align=justify&amp;next={{ request.url.path|urlencode }}&amp;t={{ site_token(request) }}">[ Justify ]</a>
+    <a{% if request.cookies.get('rs_reader_align', 'left') not in ['justify'] %} class="on"{% endif %} href="/prefs?align=left&amp;next={{ page_next(request)|urlencode }}&amp;t={{ site_token(request) }}">[ Left ]</a>
+    <a{% if request.cookies.get('rs_reader_align', 'left') == 'justify' %} class="on"{% endif %} href="/prefs?align=justify&amp;next={{ page_next(request)|urlencode }}&amp;t={{ site_token(request) }}">[ Justify ]</a>
   </p>
   <p class="readmarg">
     Margins:
-    <a href="/prefs?margin=narrow&amp;next={{ request.url.path|urlencode }}&amp;t={{ site_token(request) }}">[ Narrow ]</a>
-    <a href="/prefs?margin=normal&amp;next={{ request.url.path|urlencode }}&amp;t={{ site_token(request) }}">[ Normal ]</a>
-    <a href="/prefs?margin=wide&amp;next={{ request.url.path|urlencode }}&amp;t={{ site_token(request) }}">[ Wide ]</a>
+    <a{% if request.cookies.get('rs_reader_margin', 'normal') == 'narrow' %} class="on"{% endif %} href="/prefs?margin=narrow&amp;next={{ page_next(request)|urlencode }}&amp;t={{ site_token(request) }}">[ Narrow ]</a>
+    <a{% if request.cookies.get('rs_reader_margin', 'normal') not in ['narrow', 'wide'] %} class="on"{% endif %} href="/prefs?margin=normal&amp;next={{ page_next(request)|urlencode }}&amp;t={{ site_token(request) }}">[ Normal ]</a>
+    <a{% if request.cookies.get('rs_reader_margin', 'normal') == 'wide' %} class="on"{% endif %} href="/prefs?margin=wide&amp;next={{ page_next(request)|urlencode }}&amp;t={{ site_token(request) }}">[ Wide ]</a>
   </p>
   <p class="readmark">
     <a href="{{ bookmark_url }}">{% if already_bookmarked %}&#9733; Remove bookmark{% else %}&#9734; Bookmark this page{% endif %}</a>

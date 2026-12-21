@@ -18,6 +18,12 @@ if "%KAVITA_OPDS_URL%"=="" (
 )
 if "%APP_PORT%"=="" set "APP_PORT=8099"
 
+REM Keep state and cache under .\data unless already set.
+if "%STATE_DIR%"=="" set "STATE_DIR=./data/config"
+if "%CACHE_DIR%"=="" set "CACHE_DIR=./data/cache"
+if not exist "%STATE_DIR%" mkdir "%STATE_DIR%"
+if not exist "%CACHE_DIR%" mkdir "%CACHE_DIR%"
+
 REM Create the virtualenv on first run.
 if not exist ".venv\Scripts\python.exe" (
   echo Creating virtualenv ^(.venv^)...
