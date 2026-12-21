@@ -496,6 +496,8 @@ setting where that fits, without touching existing data.
   on its next open; chapter numbering, positions and bookmarks are
   unaffected. Tests: `tests/test_reader_image_edge.py`.
 
+- CI: tests workflow skips draft PRs, runs on ready_for_review, and cancels superseded PR runs. Decided by agent (owner may revisit).
+
 ### Blitz 2026-12-21 notes
 - PR #12 (Secure cookie) reviewed by hand: all five set_cookie calls pass `secure=`; tests cover rs_key, prefs, rs_device and the session cookie. No defect found. `delete_cookie` for logout carries no Secure flag (harmless).
 - P9 `next=` now drops the `key=` query parameter so the access key is never copied into a redirect.
