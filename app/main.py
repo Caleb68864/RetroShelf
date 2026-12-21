@@ -668,7 +668,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         if not any(path.startswith(p) for p in _OPEN_PREFIXES):
             client_ip = request.client.host if request.client else None
             if not ip_allowed(client_ip, cfg.allowed_ips):
-                log.info("denied %s from %s: not in ALLOWED_IPS", path, client_ip)
+                log.info("denied %s from %s: not in ALLOWED_IPS", _log_path(path), client_ip)
                 return _error_response(request, "Forbidden", "This bridge is restricted to the local network.", 403)
             if cfg.accounts_enabled:
                 # The login page supersedes BRIDGE_ACCESS_KEY: a valid session
@@ -772,7 +772,7 @@ def create_app(config: Config | None = None) -> FastAPI:
                     msg = _friendly_message(exc)
                 else:
                     msg = "This book can't be opened in the reader."
-        log.warning("%s on %s: %s", type(exc).__name__, request.url.path, cfg.mask(str(exc)))
+        log.warning("%s on %s: %s", type(exc).__name__, _log_path(request.url.path), cfg.mask(str(exc)))
         return _error_response(request, heading, msg, status, back_url=back_url)
 
     _HTTP_HEADINGS = {
@@ -821,7 +821,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         # Fail LOUD in the logs (full type + masked detail + traceback) but never
         # leak internals to the user. [H9]
         log.exception("Unexpected %s on %s: %s", type(exc).__name__,
-                      request.url.path, cfg.mask(str(exc)))
+                      _log_path(request.url.path), cfg.mask(str(exc)))
         return _error_response(request, "Something went wrong",
                                "An unexpected error occurred. Check the server logs.", 500)
 
@@ -872,6 +872,17 @@ def _friendly_message(exc: Exception) -> str:
         if isinstance(exc, exc_type):
             return message
     return _ERROR_DEFAULT[2]
+
+
+def _log_path(path: str, limit: int = 200) -> str:
+    """A request path made safe to write into a log line.
+
+    Paths arrive percent-decoded, so a visitor can put newlines or control
+    characters in one (``/%0a...``) and forge log lines; they can also be
+    thousands of characters long. Escape non-printables and clip.
+    """
+    text = path if len(path) <= limit else path[:limit] + "...(clipped)"
+    return text.encode("unicode_escape").decode("ascii", "replace")
 
 
 _READER_PATH = re.compile(r"^/read/([A-Za-z0-9_.-]+)(?:/|$)")
@@ -1118,7 +1129,7 @@ def _register_routes(app: FastAPI, cfg: Config, cookie_secure: bool = False) -> 
 
     def _csrf_refused(request: Request) -> Response:
         """Return the uniform 403 for a missing/wrong CSRF token."""
-        log.info("rejected POST without a valid CSRF token on %s", request.url.path)
+        log.info("rejected POST without a valid CSRF token on %s", _log_path(request.url.path))
         return _error_response(
             request, "Refused",
             "That form could not be verified. Go back to a RetroShelf page and "
@@ -2437,7 +2448,7 @@ def _register_routes(app: FastAPI, cfg: Config, cookie_secure: bool = False) -> 
         """
         if codec(request).token_ok(request.query_params.get("t")):
             return None
-        log.info("rejected untokened state change on %s", request.url.path)
+        log.info("rejected untokened state change on %s", _log_path(request.url.path))
         return _error_response(
             request, "Refused",
             "That action has to be started from a RetroShelf page. "
@@ -2830,7 +2841,7 @@ def _register_routes(app: FastAPI, cfg: Config, cookie_secure: bool = False) -> 
                 cover_jpeg_quality=cfg.cover_jpeg_quality,
             )
         except RetroShelfError as exc:
-            log.info("cover unavailable on %s: %s", request.url.path, cfg.mask(str(exc)))
+            log.info("cover unavailable on %s: %s", _log_path(request.url.path), cfg.mask(str(exc)))
             return Response(status_code=404, media_type="image/gif")
 
     # -- in-browser EPUB reader (SS-04) --------------------------------------
