@@ -500,3 +500,4 @@ setting where that fits, without touching existing data.
 - PR #12 (Secure cookie) reviewed by hand: all five set_cookie calls pass `secure=`; tests cover rs_key, prefs, rs_device and the session cookie. No defect found. `delete_cookie` for logout carries no Secure flag (harmless).
 - P9 `next=` now drops the `key=` query parameter so the access key is never copied into a redirect.
 - Open: book-supplied `<h1>` inside chapter text can make a reader page carry two h1 (sanitizer allows h1).
+- Hardening 2026-12-21: request paths are escaped and clipped before they reach log lines (`_log_path`); probed zip/EPUB/CBZ/HTML limits, traversal, open redirects, huge ids and params, security headers and session MAC: all already handled.
