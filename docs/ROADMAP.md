@@ -493,3 +493,5 @@ setting where that fits, without touching existing data.
   read as 1024). A book with images shelved at another edge is re-shelved
   on its next open; chapter numbering, positions and bookmarks are
   unaffected. Tests: `tests/test_reader_image_edge.py`.
+
+- CI: tests workflow skips draft PRs, runs on ready_for_review, and cancels superseded PR runs. Decided by agent (owner may revisit).
