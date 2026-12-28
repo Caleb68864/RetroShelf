@@ -498,8 +498,33 @@ setting where that fits, without touching existing data.
 
 - CI: tests workflow skips draft PRs, runs on ready_for_review, and cancels superseded PR runs. Decided by agent (owner may revisit). Draft runs get their own concurrency group (run id) so they cannot cancel the real run started by ready_for_review.
 
+### Blitz 2026-12-28 notes
+- Independent review of the 12-21 merges (#14-#18). #17 (`_log_path`) and #18 (CI group) checked and fine; #14/#15 read-only review found no defect.
+- **Fixed (review of #12):** `Secure` cookies were set whenever `BRIDGE_PUBLIC_URL` was https, so an old iPad reaching the bridge over plain `http://LAN-ip:8099` under that config had its access-key, preference, device and session cookies silently dropped (locked out of sign-in). `_secure_for()` now sets `Secure` only when the request itself came in over https (scheme, `X-Forwarded-Proto`, or the public host name). Tests: `tests/test_cookie_secure.py` 05-07. Decided by agent (owner may revisit).
+- Old-iPad guard `tests/test_old_ipad_guard.py` already existed (templates, CSS, static assets, served pages); extended with fetch/XMLHttpRequest and webp/avif/svg images and `url()`.
+- Salvage branch `salvage/2026-11-22` held only the 11-22 owner-confirmations roadmap section; brought over below.
+
 ### Blitz 2026-12-21 notes
 - PR #12 (Secure cookie) reviewed by hand: all five set_cookie calls pass `secure=`; tests cover rs_key, prefs, rs_device and the session cookie. No defect found. `delete_cookie` for logout carries no Secure flag (harmless).
 - P9 `next=` now drops the `key=` query parameter so the access key is never copied into a redirect.
 - Open: book-supplied `<h1>` inside chapter text can make a reader page carry two h1 (sanitizer allows h1).
 - Hardening 2026-12-21: request paths are escaped and clipped before they reach log lines (`_log_path`); probed zip/EPUB/CBZ/HTML limits, traversal, open redirects, huge ids and params, security headers and session MAC: all already handled.
+
+## Owner confirmations — routine recommendations, 2026-11-22
+
+The owner delegated straightforward recommendations for bulk confirmation.
+Keep the existing behavior for the items below; this confirms the design choice,
+not completion of any outstanding hardware or live-service verification.
+Original decision entries remain historical records.
+
+- **Confirmed:** Downloads recorded only after an upstream 2xx.
+- **Confirmed:** Font-obfuscated EPUBs readable.
+- **Confirmed:** Duplicate shelf names refused.
+- **Confirmed:** Search result paging.
+- **Confirmed:** `linear="no"` spine items skipped by Prev/Next.
+- **Confirmed:** HEAD asks the upstream library.
+- **Confirmed:** Dropped-content notices.
+- **Confirmed:** CBZ macOS junk ignored.
+- **Confirmed:** CBZ 800-page cap kept, with a notice.
+- **Confirmed:** Cover cache evicts least recently used.
+- **Confirmed:** Cover cache key includes the size settings.

@@ -19,6 +19,8 @@ HTML_BANNED = {
     "on*= event attribute": re.compile(r"<[^>]*\son[a-z]+\s*=", re.I | re.S),
     "javascript: URL": re.compile(r"javascript\s*:", re.I),
     "<svg> or <canvas>": re.compile(r"<\s*(svg|canvas)\b", re.I),
+    "fetch/XMLHttpRequest": re.compile(r"\b(fetch\s*\(|XMLHttpRequest|WebSocket\s*\()"),
+    "webp/avif/svg image": re.compile(r"image/(webp|avif|svg)|\.(webp|avif|svg)\b", re.I),
 }
 CSS_BANNED = {
     "CSS grid": re.compile(r"display\s*:\s*(inline-)?grid|\bgrid-(template|area|column|row|gap)", re.I),
@@ -28,6 +30,7 @@ CSS_BANNED = {
     ":is/:has/:where": re.compile(r":(is|has|where)\(", re.I),
     "gap": re.compile(r"(^|[;{\s])(row-|column-)?gap\s*:", re.I),
     "object-fit": re.compile(r"object-(fit|position)\s*:", re.I),
+    "webp/avif/svg url()": re.compile(r"url\([^)]*(\.(webp|avif|svg)|image/(webp|avif|svg))", re.I),
     "vw/vh units": re.compile(r"\d(\.\d+)?\s*(vw|vh|vmin|vmax)\b", re.I),
 }
 BANNED_ASSET_SUFFIXES = {".webp", ".avif", ".svg", ".js", ".mjs"}
@@ -69,11 +72,13 @@ def test_no_modern_or_script_assets_are_shipped():
 
 def test_the_guard_itself_catches_each_banned_feature():
     for html in ("<script>x</script>", '<a onclick="x()">', '<a href="javascript:x">',
-                 "<svg></svg>", '<p style="display:flex">'):
+                 "<svg></svg>", '<p style="display:flex">',
+                 "fetch('/x')", "new XMLHttpRequest()", '<img src="a.webp">',
+                 '<img src="data:image/svg+xml;base64,AA">'):
         assert _html_violations(html), html
     for css in ("a{display:grid}", "a{color:var(--x)}", ":root{--x:1px}", "a{flex:1}",
                 "a{position:sticky}", "a:is(b){}", "a{gap:2px}", "img{object-fit:cover}",
-                "a{width:50vw}", "a{display:inline-flex}"):
+                "a{width:50vw}", "a{display:inline-flex}", "a{background:url(x.webp)}"):
         assert _css_violations(css), css
     for ok in ("a{display:-webkit-box}", "a{float:left}", "a{display:inline-block}",
                "/* no grid here */ a{margin:0}", "a{-webkit-text-size-adjust:100%}"):

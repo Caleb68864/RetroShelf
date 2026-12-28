@@ -71,6 +71,7 @@ def test_session_cookie_secure_when_public_url_is_https():
     app.router.lifespan_context = ls
     with TestClient(app) as client:
         client._store = st  # type: ignore[attr-defined]
+        client.headers["x-forwarded-proto"] = "https"
         r = register_admin(client)
         header = _set_cookie_header(r)
         assert accounts.SESSION_COOKIE in header and "Secure" in header
