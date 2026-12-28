@@ -883,7 +883,8 @@ def _secure_for(cfg: Config, request: Request) -> bool:
     A device that reaches the bridge over plain HTTP on the LAN (an old iPad
     at ``http://192.168.x.x:8099``) must still be able to keep its cookies; a
     ``Secure`` cookie set over ``http://`` is silently dropped, which would
-    lock it out of the access key and of sign-in.
+    lock it out of the access key and of sign-in. A TLS-terminating proxy
+    must therefore forward ``Host`` or ``X-Forwarded-Proto`` (documented).
     """
     public = (cfg.bridge_public_url or "").strip()
     if not public.lower().startswith("https://"):
@@ -893,9 +894,14 @@ def _secure_for(cfg: Config, request: Request) -> bool:
     proto = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
     if proto:
         return proto == "https"
-    host = request.headers.get("host", "").strip().lower()
-    public_host = urlsplit(public).netloc.lower()
-    return bool(host) and host == public_host
+    def _hostport(netloc_host: str, port: int | None) -> str:
+        return f"{netloc_host}:{port}" if port not in (None, 443) else netloc_host
+
+    parts = urlsplit(public)
+    public_host = _hostport((parts.hostname or "").lower(), parts.port)
+    got = urlsplit("//" + request.headers.get("host", "").strip())
+    host = _hostport((got.hostname or "").lower(), got.port)
+    return bool(public_host) and host == public_host
 
 
 def _log_path(path: str, limit: int = 200) -> str:
@@ -1166,7 +1172,7 @@ def _register_routes(app: FastAPI, cfg: Config, cookie_secure: bool = False) -> 
 
         The absolute expiry is baked into the signed token and mirrored as the
         cookie ``Max-Age``. The ``Secure`` attribute is set only when the bridge
-        is fronted by HTTPS (``BRIDGE_PUBLIC_URL`` is an ``https://`` URL), so the
+        is fronted by HTTPS and this request arrived over it (see ``_secure_for``), so the
         session cookie is never sent in cleartext on a TLS deployment — while a
         plain-HTTP LAN deployment (the default) is unaffected, since a ``Secure``
         cookie would never be sent over its ``http://`` links.

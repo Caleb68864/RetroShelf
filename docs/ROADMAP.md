@@ -500,7 +500,7 @@ setting where that fits, without touching existing data.
 
 ### Blitz 2026-12-28 notes
 - Independent review of the 12-21 merges (#14-#18). #17 (`_log_path`) and #18 (CI group) checked and fine; #14/#15 read-only review found no defect.
-- **Fixed (review of #12):** `Secure` cookies were set whenever `BRIDGE_PUBLIC_URL` was https, so an old iPad reaching the bridge over plain `http://LAN-ip:8099` under that config had its access-key, preference, device and session cookies silently dropped (locked out of sign-in). `_secure_for()` now sets `Secure` only when the request itself came in over https (scheme, `X-Forwarded-Proto`, or the public host name). Tests: `tests/test_cookie_secure.py` 05-07. Decided by agent (owner may revisit).
+- **Fixed (review of #12):** `Secure` cookies were set whenever `BRIDGE_PUBLIC_URL` was https, so an old iPad reaching the bridge over plain `http://LAN-ip:8099` under that config had its access-key, preference, device and session cookies silently dropped (locked out of sign-in). `_secure_for()` now sets `Secure` only when the request itself came in over https (scheme, `X-Forwarded-Proto`, or the public host name). Reviewer follow-ups: public URL port/userinfo handled, guard also catches `-webkit-flex` and no-space `on*=`. Known trade-off: a TLS proxy that forwards neither `Host` nor `X-Forwarded-Proto` gets non-Secure cookies (README says so). Tests: `tests/test_cookie_secure.py` 05-10. Decided by agent (owner may revisit).
 - Old-iPad guard `tests/test_old_ipad_guard.py` already existed (templates, CSS, static assets, served pages); extended with fetch/XMLHttpRequest and webp/avif/svg images and `url()`.
 - Salvage branch `salvage/2026-11-22` held only the 11-22 owner-confirmations roadmap section; brought over below.
 

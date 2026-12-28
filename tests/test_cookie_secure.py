@@ -114,3 +114,37 @@ def test_07_forwarded_proto_http_is_not_secure(tmp_path):
                                        "x-forwarded-proto": "http"})
         assert any("rs_key=" in v for v in _cookies(response))
         assert all("Secure" not in v for v in _cookies(response))
+
+
+def test_08_session_and_prefs_cookies_not_secure_on_plain_http_lan(tmp_path):
+    handler, _ = make_handler(make_epub(chapters=2))
+    env = {"BRIDGE_PUBLIC_URL": "https://shelf.example.test",
+           "BRIDGE_ACCESS_KEY": "test-key"}
+    with make_client(handler, str(tmp_path), env) as client:
+        client.get("/?key=test-key", follow_redirects=False)
+        token = _token(client)
+        response = client.get(f"/prefs?big=toggle&next=/&t={token}&key=test-key",
+                              follow_redirects=False)
+        assert any("rs_big=" in v for v in _cookies(response))
+        assert all("Secure" not in v for v in _cookies(response))
+
+
+def test_09_public_url_with_port_and_userinfo_matches_host_header(tmp_path):
+    handler, _ = make_handler(make_epub(chapters=2))
+    for public, host in (("https://shelf.example.test:443", "shelf.example.test"),
+                         ("https://shelf.example.test:8443", "shelf.example.test:8443")):
+        env = {"BRIDGE_PUBLIC_URL": public, "BRIDGE_ACCESS_KEY": "test-key"}
+        with make_client(handler, str(tmp_path), env) as client:
+            response = client.get("/?key=test-key", follow_redirects=False,
+                                  headers={"host": host})
+            assert any("rs_key=" in v and "Secure" in v for v in _cookies(response)), public
+
+
+def test_10_other_host_without_forwarded_proto_is_not_secure(tmp_path):
+    handler, _ = make_handler(make_epub(chapters=2))
+    env = {"BRIDGE_PUBLIC_URL": "https://shelf.example.test",
+           "BRIDGE_ACCESS_KEY": "test-key"}
+    with make_client(handler, str(tmp_path), env) as client:
+        response = client.get("/?key=test-key", follow_redirects=False,
+                              headers={"host": "192.168.1.5:8099"})
+        assert all("Secure" not in v for v in _cookies(response))

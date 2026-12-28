@@ -16,7 +16,7 @@ STYLESHEETS = sorted((ROOT / "app" / "static").rglob("*.css"))
 
 HTML_BANNED = {
     "<script": re.compile(r"<\s*script\b", re.I),
-    "on*= event attribute": re.compile(r"<[^>]*\son[a-z]+\s*=", re.I | re.S),
+    "on*= event attribute": re.compile(r"<[^>]*[\s\"'/]on[a-z]+\s*=", re.I | re.S),
     "javascript: URL": re.compile(r"javascript\s*:", re.I),
     "<svg> or <canvas>": re.compile(r"<\s*(svg|canvas)\b", re.I),
     "fetch/XMLHttpRequest": re.compile(r"\b(fetch\s*\(|XMLHttpRequest|WebSocket\s*\()"),
@@ -25,7 +25,7 @@ HTML_BANNED = {
 CSS_BANNED = {
     "CSS grid": re.compile(r"display\s*:\s*(inline-)?grid|\bgrid-(template|area|column|row|gap)", re.I),
     "custom properties": re.compile(r"var\(\s*--|(^|[;{\s])--[a-z0-9-]+\s*:", re.I),
-    "modern flexbox": re.compile(r"display\s*:\s*(inline-)?flex\b|(^|[;{\s])flex(-[a-z]+)?\s*:", re.I),
+    "modern flexbox": re.compile(r"display\s*:\s*(-webkit-)?(inline-)?flex\b|(^|[;{\s])(-webkit-)?flex(-[a-z]+)?\s*:", re.I),
     "position: sticky": re.compile(r"position\s*:\s*(-webkit-)?sticky", re.I),
     ":is/:has/:where": re.compile(r":(is|has|where)\(", re.I),
     "gap": re.compile(r"(^|[;{\s])(row-|column-)?gap\s*:", re.I),
@@ -73,12 +73,13 @@ def test_no_modern_or_script_assets_are_shipped():
 def test_the_guard_itself_catches_each_banned_feature():
     for html in ("<script>x</script>", '<a onclick="x()">', '<a href="javascript:x">',
                  "<svg></svg>", '<p style="display:flex">',
-                 "fetch('/x')", "new XMLHttpRequest()", '<img src="a.webp">',
+                 "<a href=\"x\"onclick=\"y\">", "<a/onclick=y>", "fetch('/x')", "new XMLHttpRequest()", '<img src="a.webp">',
                  '<img src="data:image/svg+xml;base64,AA">'):
         assert _html_violations(html), html
     for css in ("a{display:grid}", "a{color:var(--x)}", ":root{--x:1px}", "a{flex:1}",
                 "a{position:sticky}", "a:is(b){}", "a{gap:2px}", "img{object-fit:cover}",
-                "a{width:50vw}", "a{display:inline-flex}", "a{background:url(x.webp)}"):
+                "a{width:50vw}", "a{display:inline-flex}", "a{display:-webkit-flex}",
+                "a{-webkit-flex:1}", "a{display:-webkit-inline-flex}", "a{background:url(x.webp)}"):
         assert _css_violations(css), css
     for ok in ("a{display:-webkit-box}", "a{float:left}", "a{display:inline-block}",
                "/* no grid here */ a{margin:0}", "a{-webkit-text-size-adjust:100%}"):

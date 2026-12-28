@@ -359,6 +359,8 @@ Login hardening (all automatic, no configuration):
   through the public host name). A request over plain `http://` (for example an
   old iPad on the LAN at `http://192.168.x.x:8099`) gets ordinary cookies, since
   a `Secure` cookie set over `http://` is dropped and would lock that device out.
+  A TLS-terminating reverse proxy must therefore pass `Host` (the public name) or
+  `X-Forwarded-Proto: https`; otherwise cookies are issued without `Secure`.
 
 What the bridge does on its own, with nothing configured:
 
