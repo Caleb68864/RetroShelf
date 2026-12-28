@@ -701,7 +701,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             # Remember it so the rest of the visit needs no ?key= at all.
             response.set_cookie(_KEY_COOKIE, cfg.bridge_access_key, max_age=31536000,
                                 httponly=True, samesite="lax", path="/",
-                                secure=_cookie_secure)
+                                secure=_secure_for(cfg, request))
         return response
 
     # -- middleware: static caching + HTML-only gzip (SS-04 polish) -----------
@@ -872,6 +872,36 @@ def _friendly_message(exc: Exception) -> str:
         if isinstance(exc, exc_type):
             return message
     return _ERROR_DEFAULT[2]
+
+
+def _secure_for(cfg: Config, request: Request) -> bool:
+    """Whether cookies set on this response should carry ``Secure``.
+
+    Only when ``BRIDGE_PUBLIC_URL`` is ``https://`` **and** this request came
+    in over HTTPS: directly, via ``X-Forwarded-Proto``, or through the public
+    host name (a proxy that terminates TLS and does not forward the scheme).
+    A device that reaches the bridge over plain HTTP on the LAN (an old iPad
+    at ``http://192.168.x.x:8099``) must still be able to keep its cookies; a
+    ``Secure`` cookie set over ``http://`` is silently dropped, which would
+    lock it out of the access key and of sign-in. A TLS-terminating proxy
+    must therefore forward ``Host`` or ``X-Forwarded-Proto`` (documented).
+    """
+    public = (cfg.bridge_public_url or "").strip()
+    if not public.lower().startswith("https://"):
+        return False
+    if request.url.scheme == "https":
+        return True
+    proto = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
+    if proto:
+        return proto == "https"
+    def _hostport(netloc_host: str, port: int | None) -> str:
+        return f"{netloc_host}:{port}" if port not in (None, 443) else netloc_host
+
+    parts = urlsplit(public)
+    public_host = _hostport((parts.hostname or "").lower(), parts.port)
+    got = urlsplit("//" + request.headers.get("host", "").strip())
+    host = _hostport((got.hostname or "").lower(), got.port)
+    return bool(public_host) and host == public_host
 
 
 def _log_path(path: str, limit: int = 200) -> str:
@@ -1142,7 +1172,7 @@ def _register_routes(app: FastAPI, cfg: Config, cookie_secure: bool = False) -> 
 
         The absolute expiry is baked into the signed token and mirrored as the
         cookie ``Max-Age``. The ``Secure`` attribute is set only when the bridge
-        is fronted by HTTPS (``BRIDGE_PUBLIC_URL`` is an ``https://`` URL), so the
+        is fronted by HTTPS and this request arrived over it (see ``_secure_for``), so the
         session cookie is never sent in cleartext on a TLS deployment — while a
         plain-HTTP LAN deployment (the default) is unaffected, since a ``Secure``
         cookie would never be sent over its ``http://`` links.
@@ -1159,7 +1189,7 @@ def _register_routes(app: FastAPI, cfg: Config, cookie_secure: bool = False) -> 
         )
         resp.set_cookie(accounts.SESSION_COOKIE, token, max_age=_SESSION_TTL,
                         httponly=True, samesite="lax", path="/",
-                        secure=_cookie_secure)
+                        secure=_secure_for(cfg, request))
 
     def _clear_session(resp: Response) -> None:
         """Clear the session cookie on *resp*."""
@@ -2666,7 +2696,7 @@ def _register_routes(app: FastAPI, cfg: Config, cookie_secure: bool = False) -> 
             """
             resp.set_cookie(name, value, max_age=31536000,
                             httponly=True, samesite="lax", path="/",
-                            secure=cookie_secure)
+                            secure=_secure_for(cfg, request))
 
         if big == "toggle":
             remember("rs_big", "0" if request.cookies.get("rs_big") == "1" else "1")
@@ -3344,7 +3374,7 @@ def _register_routes(app: FastAPI, cfg: Config, cookie_secure: bool = False) -> 
         if new_device:
             page.set_cookie(_DEVICE_COOKIE, new_device, max_age=31536000 * 5,
                             httponly=True, samesite="lax", path="/",
-                            secure=cookie_secure)
+                            secure=_secure_for(cfg, request))
         return page
 
 

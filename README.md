@@ -354,8 +354,13 @@ Login hardening (all automatic, no configuration):
   clicked from signed in. Plain **Sign out** only clears the local cookie, so one
   family device signing off doesn't sign the whole household out.
 - **Secure cookie over HTTPS.** When `BRIDGE_PUBLIC_URL` is an `https://` URL the
-  session cookie is marked `Secure`; on a plain-HTTP LAN it is not (a `Secure`
-  cookie would never be sent over `http://`).
+  session, access-key, preference and device cookies are marked `Secure` on
+  requests that arrive over HTTPS (directly, via `X-Forwarded-Proto: https`, or
+  through the public host name). A request over plain `http://` (for example an
+  old iPad on the LAN at `http://192.168.x.x:8099`) gets ordinary cookies, since
+  a `Secure` cookie set over `http://` is dropped and would lock that device out.
+  A TLS-terminating reverse proxy must therefore pass `Host` (the public name) or
+  `X-Forwarded-Proto: https`; otherwise cookies are issued without `Secure`.
 
 What the bridge does on its own, with nothing configured:
 
